@@ -1,0 +1,171 @@
+erDiagram
+    %% ============================================================
+    %% ERD - Database Sistem Analisis Banjir Kota Kendari
+    %% Dibuat: 18 Desember 2025
+    %% ============================================================
+
+    %% TABEL MASTER - Users & Authentication
+    users ||--o| user_profiles : "has"
+    users {
+        int id PK
+        varchar username UK
+        varchar password
+        varchar nama_lengkap
+        varchar email UK
+        varchar foto
+        enum role
+        tinyint is_active
+        datetime last_login
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    user_profiles {
+        int id PK
+        int user_id FK,UK
+        varchar nim UK
+        text alamat
+        text bio
+        varchar jurusan
+        varchar trust
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% TABEL MASTER - Wilayah & Waktu
+    kelurahan {
+        int id PK
+        varchar kode UK
+        varchar nama
+        varchar kecamatan
+        varchar mukim
+        varchar file_geojson
+        decimal latitude
+        decimal longitude
+        tinyint is_active
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    tahun {
+        int id PK
+        year tahun UK
+        varchar keterangan
+        tinyint is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    kriteria {
+        int id PK
+        varchar kode UK
+        varchar nama
+        text deskripsi
+        enum tipe_data
+        varchar satuan
+        decimal bobot
+        tinyint is_benefit
+        int urutan
+        tinyint is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% RELASI: Data Kriteria (Data Transaksional)
+    kelurahan ||--o{ data_kriteria : "has data for"
+    tahun ||--o{ data_kriteria : "has data in"
+    users ||--o{ data_kriteria : "created_by"
+    users ||--o{ data_kriteria : "updated_by"
+
+    data_kriteria {
+        int id PK
+        int kelurahan_id FK
+        int tahun_id FK
+        int banyak_kejadian_banjir
+        int korban_jiwa_banjir
+        int jumlah_bangunan_di_bantaran_sungai
+        int created_by FK
+        int updated_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% RELASI: Data Normalisasi
+    data_kriteria ||--o| data_normalisasi : "normalized to"
+    kelurahan ||--o{ data_normalisasi : "normalized data"
+    tahun ||--o{ data_normalisasi : "normalized in"
+
+    data_normalisasi {
+        int id PK
+        int data_kriteria_id FK,UK
+        int kelurahan_id FK
+        int tahun_id FK
+        decimal banyak_kejadian_banjir_norm
+        decimal korban_jiwa_banjir_norm
+        decimal jumlah_bangunan_di_bantaran_sungai_norm
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% RELASI: Clustering Configuration
+    tahun ||--o{ cluster_config : "clustering for"
+    users ||--o{ cluster_config : "created_by"
+
+    cluster_config {
+        int id PK
+        varchar nama
+        int tahun_id FK
+        int jumlah_cluster
+        int max_iterasi
+        decimal threshold
+        varchar metode
+        enum status
+        int created_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% RELASI: Clustering Process & Results
+    cluster_config ||--o{ cluster_iteration : "has iterations"
+    kelurahan ||--o{ cluster_iteration : "iterated"
+
+    cluster_iteration {
+        int id PK
+        int cluster_config_id FK
+        int iterasi_ke
+        int kelurahan_id FK
+        int cluster_label
+        decimal jarak_c1
+        decimal jarak_c2
+        decimal jarak_c3
+        timestamp created_at
+    }
+
+    cluster_config ||--o{ cluster_centroid : "has centroids"
+
+    cluster_centroid {
+        int id PK
+        int cluster_config_id FK
+        int iterasi_ke
+        int cluster_label
+        decimal c_banyak_kejadian_banjir
+        decimal c_korban_jiwa_banjir
+        decimal c_jumlah_bangunan_di_bantaran_sungai
+        timestamp created_at
+    }
+
+    cluster_config ||--o{ cluster_result : "produces"
+    kelurahan ||--o{ cluster_result : "clustered as"
+
+    cluster_result {
+        int id PK
+        int cluster_config_id FK
+        int kelurahan_id FK
+        int cluster_label
+        enum predikat
+        decimal jarak_terdekat
+        decimal confidence_score
+        timestamp created_at
+        timestamp updated_at
+    }
